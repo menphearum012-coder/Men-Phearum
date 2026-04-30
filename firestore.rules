@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    // --- Validation Helpers ---
+    
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid == request.auth.uid &&
+             data.email is string && data.email.size() <= 200 &&
+             (!data.keys().hasAny(['subscriptionTier']) || data.subscriptionTier in ['free', 'premium']);
+    }
+
+    function isValidProfile(data) {
+      return data.name is string && data.name.size() <= 50 &&
+             (!data.keys().hasAny(['avatar']) || data.avatar is string && data.avatar.size() <= 500);
+    }
+
+    function isValidWatchHistory(data) {
+      return data.movieId is string && isValidId(data.movieId) &&
+             data.progressSeconds is int && data.progressSeconds >= 0;
+    }
+
+    // --- Collections ---
+
+    // USERS
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(incoming()) && incoming().keys().size() <= 10;
+      allow update: if isOwner(uid) && isValidUser(incoming()) && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL']);
+
+      // PROFILES
+      match /profiles/{profileId} {
+        allow list, get: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidId(profileId) && isValidProfile(incoming());
+        allow update: if isOwner(uid) && isValidProfile(incoming()) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'isForKids']);
+        allow delete: if isOwner(uid);
+
+        // WATCH HISTORY
+        match /watchHistory/{historyId} {
+          allow list, get: if isOwner(uid);
+          allow create: if isOwner(uid) && isValidId(historyId) && isValidWatchHistory(incoming()) &&
+                         exists(/databases/$(database)/documents/movies/$(incoming().movieId));
+          allow update: if isOwner(uid) && isValidWatchHistory(incoming()) &&
+                        incoming().diff(existing()).affectedKeys().hasOnly(['progressSeconds', 'lastWatchedAt']);
+        }
+      }
+    }
+
+    // MOVIES
+    match /movies/{movieId} {
+      allow list, get: if isSignedIn();
+      // Only system/admin can write movies. For now, deny all for safety.
+      allow write: if false; 
+    }
+
+    // CATEGORIES
+    match /categories/{categoryId} {
+      allow list, get: if isSignedIn();
+      allow write: if false;
+    }
+  }
+}

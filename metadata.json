@@ -1,0 +1,6 @@
+{
+  "name": "CineStream Premium",
+  "description": "A high-end, scalable movie streaming platform featuring adaptive bitrate playback, personalized recommendations, and a cinematic UI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

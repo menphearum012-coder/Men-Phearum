@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Represents a registered user on the platform.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "subscriptionTier": { "type": "string", "enum": ["free", "premium"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "A sub-profile for multi-user accounts (e.g., Kids, Adult).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "avatar": { "type": "string" },
+        "isForKids": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "Movie": {
+      "title": "Movie",
+      "description": "Metadata for a cinematic title.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "bannerUrl": { "type": "string" },
+        "trailerUrl": { "type": "string" },
+        "manifestUrl": { "type": "string", "description": "HLS/DASH manifest URL" },
+        "category": { "type": "string" },
+        "releaseYear": { "type": "integer" },
+        "rating": { "type": "string" },
+        "duration": { "type": "string" },
+        "isPremium": { "type": "boolean" }
+      },
+      "required": ["title", "manifestUrl", "thumbnailUrl"]
+    },
+    "WatchHistory": {
+      "title": "WatchHistory",
+      "description": "Tracks a profile's progress on a movie.",
+      "type": "object",
+      "properties": {
+        "movieId": { "type": "string" },
+        "lastWatchedAt": { "type": "string", "format": "date-time" },
+        "progressSeconds": { "type": "integer" }
+      },
+      "required": ["movieId", "progressSeconds"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Movie genres/collections.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "displayOrder": { "type": "integer" }
+      },
+      "required": ["name"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "User account settings."
+    },
+    "/users/{uid}/profiles/{profileId}": {
+      "schema": "Profile",
+      "description": "User profiles."
+    },
+    "/users/{uid}/profiles/{profileId}/watchHistory/{historyId}": {
+      "schema": "WatchHistory",
+      "description": "Watch history for a profile."
+    },
+    "/movies/{movieId}": {
+      "schema": "Movie",
+      "description": "Global movie catalog."
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Movie categories."
+    }
+  }
+}
